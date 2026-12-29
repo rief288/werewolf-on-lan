@@ -11,7 +11,7 @@
 - **Kết nối LAN:** Khi chạy `werewolf-lan.exe`, server tự phát hiện IP LAN nội bộ, mở trình duyệt trang Host và hiển thị **mã QR Code** để người chơi quét vào phòng ngay.
 - **Bảo mật dữ liệu (Chống xem trộm):** Server lọc JSON theo từng `player_id` trước khi gửi qua WebSocket; client chỉ nhận đúng thông tin vai trò của mình được phép thấy.
 - **Reconnect ổn định:** Lưu `player_id` và `session_token` trong `localStorage` để điện thoại tắt màn hình hoặc tải lại trang vẫn nối lại đúng vai trò và trạng thái đang chơi.
-- **Âm thanh:** Dùng Web Audio API tổng hợp hiệu ứng (tiếng sói hú, tiếng trống, chuông báo sáng) phát tại máy Host; điện thoại người chơi rung nhẹ (`navigator.vibrate`) khi tới lượt thao tác.
+- **Phản hồi khi tới lượt:** Rung nhẹ điện thoại (`navigator.vibrate`) khi tới lượt thao tác (âm thanh để tính sau, không dùng Web Audio API).
 
 ---
 

@@ -23,6 +23,7 @@
   let toastTimer = null;
   let localTimeLeft = 0;
   let localTimerHandle = null;
+  let lastVibeKey = "";
   let peekingRole = false;
 
   const $ = (id) => document.getElementById(id);
@@ -248,6 +249,7 @@
       case "state":
         el.reconnectNote.classList.add("hidden");
         currentState = msg.payload;
+        maybeVibrateOnTurn(currentState);
         syncTimer();
         renderCurrentScreen();
         break;
@@ -261,6 +263,7 @@
         localStorage.removeItem(STORAGE.playerId);
         localStorage.removeItem(STORAGE.token);
         currentState = null;
+        lastVibeKey = "";
         showScreen("join");
         showToast(msg.payload?.message || "Bạn đã bị mời ra khỏi phòng.", "error");
         break;
@@ -268,6 +271,33 @@
       case "replaced":
         showToast(msg.payload?.message || "Phiên đã chuyển sang tab khác.", "error");
         break;
+    }
+  }
+
+  function maybeVibrateOnTurn(s) {
+    if (!s || typeof navigator.vibrate !== "function") return;
+    if (s.phase === "lobby" || s.phase === "game_over") {
+      lastVibeKey = "";
+      return;
+    }
+    let key = "";
+    let pattern = null;
+    if (s.phase === "role_reveal" && s.selfInGame && !s.selfSeenRole) {
+      key = "role_reveal";
+      pattern = [100];
+    } else if (s.phase === "night" && s.selfInGame && s.selfAlive && s.night && s.night.canAct && !s.night.done) {
+      key = `night:${s.dayNumber}:${s.night.step}`;
+      pattern = [120, 60, 120];
+    } else if (s.phase === "hunter_shot" && s.selfId && s.selfId === s.pendingHunterId) {
+      key = `hunter:${s.dayNumber}`;
+      pattern = [200, 80, 200, 80, 300];
+    } else if (s.phase === "day_vote" && s.selfInGame && s.selfAlive) {
+      key = `vote:${s.dayNumber}`;
+      pattern = [90, 50, 90];
+    }
+    if (key && key !== lastVibeKey && pattern) {
+      lastVibeKey = key;
+      try { navigator.vibrate(pattern); } catch (_) {}
     }
   }
 
