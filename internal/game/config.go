@@ -117,22 +117,69 @@ const (
 
 // RoleDef mô tả thông tin hiển thị của vai trò.
 type RoleDef struct {
-	ID   Role   `json:"id"`
-	Name string `json:"name"`
-	Team string `json:"team"` // "village" | "wolf"
-	Icon string `json:"icon"`
+	ID          Role   `json:"id"`
+	Name        string `json:"name"`
+	Team        string `json:"team"` // "village" | "wolf"
+	Icon        string `json:"icon"`
+	Description string `json:"description"`
 }
 
 // ClassicRoles trả về danh sách 6 vai trò cốt lõi.
 func ClassicRoles() []RoleDef {
 	return []RoleDef{
-		{ID: RoleVillager, Name: "Dân làng", Team: "village", Icon: "🧑‍🌾"},
-		{ID: RoleWerewolf, Name: "Ma Sói", Team: "wolf", Icon: "🐺"},
-		{ID: RoleSeer, Name: "Tiên tri", Team: "village", Icon: "🔮"},
-		{ID: RoleBodyguard, Name: "Bảo vệ", Team: "village", Icon: "🛡️"},
-		{ID: RoleWitch, Name: "Phù thủy", Team: "village", Icon: "🧙‍♀️"},
-		{ID: RoleHunter, Name: "Thợ săn", Team: "village", Icon: "🏹"},
+		{
+			ID:          RoleVillager,
+			Name:        "Dân làng",
+			Team:        "village",
+			Icon:        "🧑‍🌾",
+			Description: "Không có chức năng đêm. Thảo luận và bỏ phiếu ban ngày để tìm ra Ma Sói.",
+		},
+		{
+			ID:          RoleWerewolf,
+			Name:        "Ma Sói",
+			Team:        "wolf",
+			Icon:        "🐺",
+			Description: "Thấy đồng đội Sói. Mỗi đêm cùng chọn cắn 1 người để loại khỏi làng.",
+		},
+		{
+			ID:          RoleSeer,
+			Name:        "Tiên tri",
+			Team:        "village",
+			Icon:        "🔮",
+			Description: "Mỗi đêm soi 1 người để biết người đó thuộc Phe Sói hay Phe Dân.",
+		},
+		{
+			ID:          RoleBodyguard,
+			Name:        "Bảo vệ",
+			Team:        "village",
+			Icon:        "🛡️",
+			Description: "Mỗi đêm bảo vệ 1 người khỏi bị Sói cắn (không bảo vệ trùng 2 đêm liên tiếp).",
+		},
+		{
+			ID:          RoleWitch,
+			Name:        "Phù thủy",
+			Team:        "village",
+			Icon:        "🧙‍♀️",
+			Description: "Có 1 Bình Cứu và 1 Bình Độc dùng cho cả ván đấu.",
+		},
+		{
+			ID:          RoleHunter,
+			Name:        "Thợ săn",
+			Team:        "village",
+			Icon:        "🏹",
+			Description: "Khi bị Sói cắn hoặc bị treo cổ, được bắn kéo theo 1 người. Bị đầu độc thì không bắn được.",
+		},
 	}
+}
+
+// RoleInfo tra cứu nhanh thông tin hiển thị của vai trò.
+func RoleInfo(role Role) RoleDef {
+	for _, r := range ClassicRoles() {
+		if r.ID == role {
+			return r
+		}
+	}
+	return RoleDef{ID: role, Name: string(role), Team: "village", Icon: "❔"}
 }
 
 // RoomConfig gom toàn bộ cấu hình sảnh chờ do Host điều chỉnh.
@@ -155,13 +202,27 @@ func DefaultRoleCounts(playerCount int) map[Role]int {
 	}
 
 	switch {
-	case playerCount <= 6:
+	case playerCount <= 4:
+		counts[RoleWerewolf] = 1
+		counts[RoleSeer] = 1
+		counts[RoleBodyguard] = 0
+		counts[RoleWitch] = 1
+		counts[RoleHunter] = 0
+		counts[RoleVillager] = maxInt(0, playerCount-3)
+	case playerCount == 5:
 		counts[RoleWerewolf] = 1
 		counts[RoleSeer] = 1
 		counts[RoleBodyguard] = 1
 		counts[RoleWitch] = 1
 		counts[RoleHunter] = 0
-		counts[RoleVillager] = maxInt(0, playerCount-4)
+		counts[RoleVillager] = 1
+	case playerCount == 6:
+		counts[RoleWerewolf] = 1
+		counts[RoleSeer] = 1
+		counts[RoleBodyguard] = 1
+		counts[RoleWitch] = 1
+		counts[RoleHunter] = 0
+		counts[RoleVillager] = 2
 	case playerCount == 7:
 		counts[RoleWerewolf] = 2
 		counts[RoleSeer] = 1

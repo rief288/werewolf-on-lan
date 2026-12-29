@@ -26,7 +26,6 @@ var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 	CheckOrigin: func(r *http.Request) bool {
-		// Game chạy nội bộ trong mạng LAN.
 		return true
 	},
 }
@@ -39,13 +38,29 @@ type Hub struct {
 	byID    map[string]*Client
 }
 
-// NewHub khởi tạo Hub với một phòng mặc định.
+// NewHub khởi tạo Hub với một phòng mặc định và bộ đếm thời gian tự động.
 func NewHub() *Hub {
 	code := generateRoomCode()
-	return &Hub{
+	h := &Hub{
 		room:    game.NewRoom(code),
 		clients: make(map[*Client]bool),
 		byID:    make(map[string]*Client),
+	}
+	go h.runTicker()
+	return h
+}
+
+func (h *Hub) runTicker() {
+	ticker := time.NewTicker(1 * time.Second)
+	defer ticker.Stop()
+
+	for now := range ticker.C {
+		h.mu.Lock()
+		changed := h.room.CheckTick(now)
+		if changed {
+			h.broadcastStateLocked()
+		}
+		h.mu.Unlock()
 	}
 }
 
@@ -106,8 +121,28 @@ func (h *Hub) handleMessage(c *Client, msg IncomingMessage) {
 		h.handleKickPlayer(c, msg.Payload)
 	case "transfer_host":
 		h.handleTransferHost(c, msg.Payload)
+
+	// Milestone 2 — In-game commands
+	case "start_game":
+		h.handleStartGame(c)
+	case "role_seen":
+		h.handleRoleSeen(c)
+	case "night_action":
+		h.handleNightAction(c, msg.Payload)
+	case "hunter_shot":
+		h.handleHunterShot(c, msg.Payload)
+	case "day_vote":
+		h.handleDayVote(c, msg.Payload)
+	case "advance_phase":
+		h.handleAdvancePhase(c)
+	case "add_time":
+		h.handleAddTime(c, msg.Payload)
+	case "toggle_pause":
+		h.handleTogglePause(c)
+	case "new_round":
+		h.handleNewRound(c)
 	default:
-		c.sendError("unknown_type", "Lệnh không được hỗ trợ ở phiên bản hiện tại.")
+		c.sendError("unknown_type", "Lệnh không được hỗ trợ.")
 	}
 }
 
@@ -131,7 +166,6 @@ func (h *Hub) handleJoin(c *Client, raw json.RawMessage) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	// 1) Thử reconnect bằng playerId + sessionToken trong localStorage.
 	if p.PlayerID != "" && p.SessionToken != "" {
 		if existing, ok := h.room.Players[p.PlayerID]; ok && existing.Token == p.SessionToken {
 			if oldClient, connected := h.byID[existing.ID]; connected && oldClient != c {
@@ -145,10 +179,10 @@ func (h *Hub) handleJoin(c *Client, raw json.RawMessage) {
 
 			existing.Connected = true
 			existing.LastSeen = time.Now()
-			if name != "" {
+			if name != "" && h.room.Phase == game.PhaseLobby {
 				existing.Name = name
 			}
-			if p.Avatar != "" {
+			if p.Avatar != "" && h.room.Phase == game.PhaseLobby {
 				existing.Avatar = avatar
 			}
 
@@ -161,7 +195,6 @@ func (h *Hub) handleJoin(c *Client, raw json.RawMessage) {
 		}
 	}
 
-	// 2) Người chơi mới tham gia phòng.
 	if name == "" {
 		c.sendError("name_required", "Vui lòng nhập tên hiển thị.")
 		return
@@ -219,6 +252,10 @@ func (h *Hub) handleUpdateProfile(c *Client, raw json.RawMessage) {
 	if !ok {
 		return
 	}
+	if h.room.Phase != game.PhaseLobby {
+		c.sendError("not_lobby", "Chỉ đổi tên khi ở sảnh chờ.")
+		return
+	}
 	if name := sanitizeName(p.Name); name != "" {
 		player.Name = name
 	}
@@ -233,6 +270,9 @@ func (h *Hub) handleToggleReady(c *Client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
+	if h.room.Phase != game.PhaseLobby {
+		return
+	}
 	player, ok := h.requirePlayerLocked(c)
 	if !ok {
 		return
@@ -243,10 +283,10 @@ func (h *Hub) handleToggleReady(c *Client) {
 }
 
 type configPayload struct {
-	GMMode     *game.GMMode        `json:"gmMode,omitempty"`
-	GameMode   *game.GameMode      `json:"gameMode,omitempty"`
-	HouseRules *game.HouseRules    `json:"houseRules,omitempty"`
-	RoleCounts map[game.Role]int   `json:"roleCounts,omitempty"`
+	GMMode     *game.GMMode      `json:"gmMode,omitempty"`
+	GameMode   *game.GameMode    `json:"gameMode,omitempty"`
+	HouseRules *game.HouseRules  `json:"houseRules,omitempty"`
+	RoleCounts map[game.Role]int `json:"roleCounts,omitempty"`
 }
 
 func (h *Hub) handleUpdateConfig(c *Client, raw json.RawMessage) {
@@ -323,8 +363,8 @@ func (h *Hub) handleAutoBalance(c *Client) {
 	}
 
 	count := h.room.PlayingCount()
-	if count < 6 {
-		count = 6
+	if count < 4 {
+		count = 4
 	}
 	h.room.Config.RoleCounts = game.DefaultRoleCounts(count)
 	h.broadcastStateLocked()
@@ -345,6 +385,10 @@ func (h *Hub) handleKickPlayer(c *Client, raw json.RawMessage) {
 	defer h.mu.Unlock()
 
 	if !h.requireHostLocked(c) {
+		return
+	}
+	if h.room.Phase != game.PhaseLobby {
+		c.sendError("not_lobby", "Chỉ có thể mời ra khi ở sảnh chờ.")
 		return
 	}
 	if p.PlayerID == "" || p.PlayerID == h.room.HostID {
@@ -388,6 +432,10 @@ func (h *Hub) handleTransferHost(c *Client, raw json.RawMessage) {
 	if !h.requireHostLocked(c) {
 		return
 	}
+	if h.room.Phase != game.PhaseLobby {
+		c.sendError("not_lobby", "Chỉ có thể giao Host khi ở sảnh chờ.")
+		return
+	}
 	newHost, exists := h.room.Players[p.PlayerID]
 	if !exists || p.PlayerID == h.room.HostID {
 		return
@@ -397,6 +445,160 @@ func (h *Hub) handleTransferHost(c *Client, raw json.RawMessage) {
 	}
 	newHost.IsHost = true
 	h.room.HostID = newHost.ID
+	h.broadcastStateLocked()
+}
+
+// ---------- IN-GAME HANDLERS ----------
+
+func (h *Hub) handleStartGame(c *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if !h.requireHostLocked(c) {
+		return
+	}
+	if err := h.room.StartGame(time.Now()); err != nil {
+		c.sendError("cannot_start", err.Error())
+		return
+	}
+	h.broadcastStateLocked()
+}
+
+func (h *Hub) handleRoleSeen(c *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if _, ok := h.requirePlayerLocked(c); !ok {
+		return
+	}
+	_ = h.room.MarkRoleSeen(c.playerID, time.Now())
+	h.broadcastStateLocked()
+}
+
+type nightActionPayload struct {
+	Action   string `json:"action"`
+	TargetID string `json:"targetId"`
+}
+
+func (h *Hub) handleNightAction(c *Client, raw json.RawMessage) {
+	var p nightActionPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		c.sendError("bad_payload", "Dữ liệu hành động đêm không hợp lệ.")
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if _, ok := h.requirePlayerLocked(c); !ok {
+		return
+	}
+	if err := h.room.SubmitNightAction(c.playerID, p.Action, p.TargetID, time.Now()); err != nil {
+		c.sendError("night_error", err.Error())
+		return
+	}
+	h.broadcastStateLocked()
+}
+
+type shotPayload struct {
+	TargetID string `json:"targetId"`
+}
+
+func (h *Hub) handleHunterShot(c *Client, raw json.RawMessage) {
+	var p shotPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		c.sendError("bad_payload", "Dữ liệu bắn không hợp lệ.")
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if _, ok := h.requirePlayerLocked(c); !ok {
+		return
+	}
+	if err := h.room.SubmitHunterShot(c.playerID, p.TargetID, time.Now()); err != nil {
+		c.sendError("shot_error", err.Error())
+		return
+	}
+	h.broadcastStateLocked()
+}
+
+type votePayload struct {
+	TargetID string `json:"targetId"`
+}
+
+func (h *Hub) handleDayVote(c *Client, raw json.RawMessage) {
+	var p votePayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		c.sendError("bad_payload", "Dữ liệu bỏ phiếu không hợp lệ.")
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if _, ok := h.requirePlayerLocked(c); !ok {
+		return
+	}
+	if err := h.room.SubmitDayVote(c.playerID, p.TargetID, time.Now()); err != nil {
+		c.sendError("vote_error", err.Error())
+		return
+	}
+	h.broadcastStateLocked()
+}
+
+func (h *Hub) handleAdvancePhase(c *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if !h.requireHostLocked(c) {
+		return
+	}
+	h.room.AdvancePhase(time.Now())
+	h.broadcastStateLocked()
+}
+
+type timePayload struct {
+	Seconds int `json:"seconds"`
+}
+
+func (h *Hub) handleAddTime(c *Client, raw json.RawMessage) {
+	var p timePayload
+	_ = json.Unmarshal(raw, &p)
+	if p.Seconds <= 0 {
+		p.Seconds = 30
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if !h.requireHostLocked(c) {
+		return
+	}
+	h.room.AddDiscussTime(p.Seconds, time.Now())
+	h.broadcastStateLocked()
+}
+
+func (h *Hub) handleTogglePause(c *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if !h.requireHostLocked(c) {
+		return
+	}
+	h.room.TogglePause(time.Now())
+	h.broadcastStateLocked()
+}
+
+func (h *Hub) handleNewRound(c *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if !h.requireHostLocked(c) {
+		return
+	}
+	h.room.ReturnToLobby()
 	h.broadcastStateLocked()
 }
 
@@ -430,7 +632,6 @@ func (h *Hub) broadcastStateLocked() {
 
 func sanitizeName(raw string) string {
 	s := strings.TrimSpace(raw)
-	// Giới hạn 20 ký tự Unicode để hiển thị gọn trên điện thoại.
 	if utf8.RuneCountInString(s) > 20 {
 		runes := []rune(s)
 		s = string(runes[:20])

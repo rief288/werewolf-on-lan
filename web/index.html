@@ -70,7 +70,7 @@
     </header>
 
     <div class="lobby-layout">
-      <!-- CỘT TRÁI: NGƯỜI CHƠI & MÃ QR -->
+      <!-- CỘT TRÁI -->
       <div class="lobby-col lobby-side">
         <section class="card">
           <div class="card-header">
@@ -103,9 +103,8 @@
         </section>
       </div>
 
-      <!-- CỘT PHẢI: CẤU HÌNH HOST / XEM LUẬT -->
+      <!-- CỘT PHẢI -->
       <div class="lobby-col lobby-main">
-        <!-- CHẾ ĐỘ QUẢN TRỊ -->
         <section class="card">
           <div class="card-header">
             <h2>Chế độ Quản trò</h2>
@@ -123,7 +122,6 @@
           </div>
         </section>
 
-        <!-- 5 CHẾ ĐỘ CHƠI -->
         <section class="card">
           <div class="card-header">
             <h2>Chế độ chơi</h2>
@@ -132,7 +130,6 @@
           <div id="game-mode-grid" class="mode-grid"></div>
         </section>
 
-        <!-- 3 TÙY CHỌN LUẬT NHÓM -->
         <section class="card">
           <div class="card-header">
             <h2>Luật nhóm (Chế độ Cơ bản)</h2>
@@ -142,7 +139,7 @@
             <label class="rule-row">
               <div class="rule-info">
                 <div class="rule-title">Phù thủy thấy nạn nhân đã được Bảo vệ</div>
-                <div class="rule-desc" id="rule-desc-witch-seen">Bật: thấy rõ tên người bị Sói cắn kể cả khi đã được Bảo vệ. Tắt: ẩn nếu đã được Bảo vệ.</div>
+                <div class="rule-desc">Bật: thấy rõ tên người bị Sói cắn kể cả khi đã được Bảo vệ. Tắt: ẩn nếu đã được Bảo vệ.</div>
               </div>
               <span class="switch">
                 <input id="rule-witch-protected" type="checkbox" />
@@ -153,7 +150,7 @@
             <label class="rule-row">
               <div class="rule-info">
                 <div class="rule-title">Cho phép Phù thủy dùng 2 bình trong 1 đêm</div>
-                <div class="rule-desc" id="rule-desc-witch-two">Tắt: tối đa 1 bình/đêm. Bật: dùng cả Bình Cứu và Bình Độc cùng 1 đêm.</div>
+                <div class="rule-desc">Tắt: tối đa 1 bình/đêm. Bật: dùng cả Bình Cứu và Bình Độc cùng 1 đêm.</div>
               </div>
               <span class="switch">
                 <input id="rule-witch-two" type="checkbox" />
@@ -164,7 +161,7 @@
             <label class="rule-row">
               <div class="rule-info">
                 <div class="rule-title">Lật công khai vai trò khi có người chết</div>
-                <div class="rule-desc" id="rule-desc-reveal">Tắt: giữ kín vai trò tới cuối ván. Bật: lật ngay khi chết (đêm hoặc treo cổ).</div>
+                <div class="rule-desc">Tắt: giữ kín vai trò tới cuối ván. Bật: lật ngay khi chết (đêm hoặc treo cổ).</div>
               </div>
               <span class="switch">
                 <input id="rule-reveal-death" type="checkbox" />
@@ -174,7 +171,6 @@
           </div>
         </section>
 
-        <!-- CẤU HÌNH VAI TRÒ -->
         <section class="card">
           <div class="card-header">
             <h2>Bộ vai trò (<span id="role-total">0</span> / <span id="role-needed">0</span>)</h2>
@@ -186,21 +182,80 @@
           <p id="role-warning" class="role-warning hidden"></p>
         </section>
 
-        <!-- NÚT BẮT ĐẦU (HOST) -->
         <section id="host-start-bar" class="card start-card host-only">
           <div class="start-info">
             <div class="start-title">Sẵn sàng bắt đầu ván đấu?</div>
-            <div id="start-hint" class="start-hint">Milestone 1 đã hoàn thiện sảnh chờ & cấu hình. Vòng lặp Đêm/Ngày sẽ nối ở Milestone 2.</div>
+            <div id="start-hint" class="start-hint">Chia vai ngẫu nhiên và bắt đầu ngay với vòng lặp Đêm/Ngày.</div>
           </div>
           <button id="btn-start-game" class="btn btn-primary btn-lg" type="button">
-            Bắt đầu (M2)
+            Bắt đầu ván
           </button>
         </section>
       </div>
     </div>
   </div>
 
-  <!-- MODAL QR CODE (cho mobile) -->
+  <!-- MÀN HÌNH TRONG VÁN (MILESTONE 2) -->
+  <div id="game-screen" class="screen hidden">
+    <header class="topbar game-topbar">
+      <div class="topbar-left">
+        <span id="game-phase-icon" class="logo-mini">🌙</span>
+        <div>
+          <div id="game-phase-title" class="topbar-title">Đêm 1</div>
+          <div class="topbar-meta">
+            Phòng <strong id="game-room-code">----</strong>
+            <span class="dot">•</span>
+            <span id="game-alive-meta">0 còn sống</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="game-timer" class="timer-pill">00s</span>
+      </div>
+    </header>
+
+    <div class="game-container">
+      <!-- Bảng điều khiển nhanh của Host / Human-GM -->
+      <section id="host-ctrl-bar" class="card host-ctrl-card hidden">
+        <div class="host-ctrl-row">
+          <span id="host-ctrl-label" class="badge badge-warn">Điều khiển Host</span>
+          <div class="host-ctrl-buttons">
+            <button id="btn-add-time" class="btn btn-secondary btn-sm hidden" type="button">+30s</button>
+            <button id="btn-toggle-pause" class="btn btn-secondary btn-sm" type="button">Tạm dừng</button>
+            <button id="btn-advance-phase" class="btn btn-primary btn-sm" type="button">Bước tiếp →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Thẻ thông tin vai trò bản thân (nhấn giữ để xem lại bất kỳ lúc nào) -->
+      <section id="my-role-strip" class="role-strip hidden">
+        <div>
+          <span class="mini-label">Vai trò của bạn</span>
+          <div id="my-role-strip-value" class="role-strip-val">🔒 Chạm giữ để xem</div>
+        </div>
+        <button id="btn-peek-role" class="btn btn-secondary btn-sm" type="button">Giữ xem vai</button>
+      </section>
+
+      <!-- Nội dung động theo từng pha -->
+      <div id="game-content"></div>
+
+      <!-- Bảng Human-GM thấy toàn bộ vai trò & nhật ký real-time -->
+      <section id="gm-panel" class="card gm-panel hidden">
+        <div class="card-header">
+          <h2>🎭 Bảng Quản trò (Human-GM)</h2>
+          <span class="badge badge-warn">Chỉ mình bạn thấy</span>
+        </div>
+        <div id="gm-night-status" class="gm-night-status hidden"></div>
+        <ul id="gm-player-list" class="player-list"></ul>
+        <div id="gm-log-wrap" class="gm-log-wrap">
+          <h3>Nhật ký trực tiếp</h3>
+          <ul id="gm-log-list" class="log-list"></ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL QR CODE -->
   <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
     <div class="modal-backdrop" data-close-modal="qr-modal"></div>
     <div class="modal-content">

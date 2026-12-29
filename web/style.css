@@ -11,6 +11,7 @@
   --ok: #38c172;
   --warn: #f59e0b;
   --info: #4f8cff;
+  --purple: #9b72ff;
   --radius: 14px;
   --radius-sm: 10px;
 }
@@ -225,6 +226,11 @@ html, body {
   background: var(--accent-hover);
 }
 
+.btn-ok {
+  background: #239653;
+  color: #fff;
+}
+
 .btn-secondary {
   background: var(--surface-2);
   border-color: var(--border);
@@ -272,7 +278,7 @@ html, body {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 16px;
-  background: rgba(11, 15, 23, 0.9);
+  background: rgba(11, 15, 23, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
@@ -313,6 +319,22 @@ html, body {
 .topbar-actions {
   display: flex;
   gap: 6px;
+  align-items: center;
+}
+
+.timer-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.timer-pill.urgent {
+  border-color: var(--accent);
+  color: #ff9c9c;
 }
 
 /* ---------- LOBBY LAYOUT ---------- */
@@ -338,6 +360,15 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.game-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .card {
@@ -395,6 +426,12 @@ html, body {
   color: var(--muted);
 }
 
+.badge-wolf {
+  background: rgba(224, 82, 82, 0.18);
+  border-color: rgba(224, 82, 82, 0.45);
+  color: #ff9c9c;
+}
+
 /* ---------- PLAYER LIST ---------- */
 .player-list {
   list-style: none;
@@ -418,7 +455,8 @@ html, body {
   border-color: rgba(79, 140, 255, 0.5);
 }
 
-.player-item.offline {
+.player-item.offline,
+.player-item.dead {
   opacity: 0.55;
 }
 
@@ -470,7 +508,8 @@ html, body {
   color: #7ee7a8;
 }
 
-.mini-tag.offline {
+.mini-tag.offline,
+.mini-tag.wolf {
   background: rgba(224, 82, 82, 0.2);
   color: #ff9c9c;
 }
@@ -541,7 +580,8 @@ html, body {
 }
 
 /* ---------- GM MODE & GAME MODE CARDS ---------- */
-.gm-grid {
+.gm-grid,
+.mode-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
@@ -551,15 +591,6 @@ html, body {
   .gm-grid {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.mode-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-
-@media (min-width: 560px) {
   .mode-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -774,7 +805,6 @@ html, body {
   color: var(--warn);
 }
 
-/* ---------- START CARD ---------- */
 .start-card {
   display: flex;
   align-items: center;
@@ -792,6 +822,222 @@ html, body {
   font-size: 12.5px;
   color: var(--muted);
   margin-top: 2px;
+}
+
+/* ---------- IN-GAME UI (MILESTONE 2) ---------- */
+.host-ctrl-card {
+  padding: 11px 14px;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.host-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.host-ctrl-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.role-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #101622;
+  border: 1px solid var(--border);
+}
+
+.mini-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.role-strip-val {
+  font-weight: 750;
+  font-size: 14.5px;
+}
+
+.reveal-card {
+  text-align: center;
+  padding: 28px 18px;
+  border: 2px dashed var(--border);
+  border-radius: 18px;
+  background: #0e1420;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.reveal-card.revealed {
+  border-style: solid;
+  border-color: var(--accent);
+  background: #1b1724;
+}
+
+.reveal-icon {
+  font-size: 56px;
+  margin-bottom: 10px;
+}
+
+.reveal-title {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.reveal-desc {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 8px;
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.target-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.target-btn {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.target-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.target-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.target-btn-info {
+  min-width: 0;
+}
+
+.target-btn-name {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.target-btn-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.callout {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border-left: 4px solid var(--info);
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.callout.danger {
+  border-left-color: var(--accent);
+  background: rgba(224, 82, 82, 0.12);
+}
+
+.callout.ok {
+  border-left-color: var(--ok);
+  background: rgba(56, 193, 114, 0.12);
+}
+
+.winner-banner {
+  text-align: center;
+  padding: 22px 16px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  border: 1.5px solid var(--border);
+}
+
+.winner-banner.village {
+  background: rgba(56, 193, 114, 0.14);
+  border-color: rgba(56, 193, 114, 0.5);
+}
+
+.winner-banner.wolf {
+  background: rgba(224, 82, 82, 0.15);
+  border-color: rgba(224, 82, 82, 0.5);
+}
+
+.winner-banner h2 {
+  font-size: 22px;
+  margin: 6px 0;
+}
+
+.gm-night-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0f1520;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gm-log-wrap {
+  margin-top: 14px;
+}
+
+.gm-log-wrap h3 {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.log-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 12.5px;
+}
+
+.log-list li {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #0f1520;
+  color: #cbd5e1;
 }
 
 /* ---------- MODALS ---------- */

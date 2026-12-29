@@ -47,11 +47,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-
-	// WebSocket endpoint.
 	mux.HandleFunc("/ws", gameHub.ServeWS)
 
-	// Thông tin kết nối LAN & mã phòng.
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
@@ -63,7 +60,6 @@ func main() {
 		})
 	})
 
-	// Tạo ảnh PNG mã QR cục bộ (zero-CDN, hoạt động offline hoàn toàn).
 	mux.HandleFunc("/api/qr", func(w http.ResponseWriter, r *http.Request) {
 		target := strings.TrimSpace(r.URL.Query().Get("url"))
 		if target == "" {
@@ -79,7 +75,6 @@ func main() {
 		_, _ = w.Write(png)
 	})
 
-	// Phục vụ static SPA từ //go:embed.
 	subFS, err := fs.Sub(webFS, "web")
 	if err != nil {
 		log.Fatalf("embed fs error: %v", err)
@@ -88,7 +83,7 @@ func main() {
 
 	addr := ":" + defaultPort
 	fmt.Println("==========================================")
-	fmt.Println("  MA SÓI LAN — Werewolf on LAN (v1 M1)")
+	fmt.Println("  MA SÓI LAN — Werewolf on LAN (v1 M2)")
 	fmt.Println("==========================================")
 	fmt.Printf("  Mã phòng : %s\n", gameHub.RoomCode())
 	fmt.Printf("  Host URL : http://localhost:%s\n", defaultPort)
@@ -99,7 +94,6 @@ func main() {
 	fmt.Println("==========================================")
 	fmt.Println("Nhấn Ctrl+C để dừng server.")
 
-	// Tự mở trình duyệt Host sau 400ms.
 	go func() {
 		time.Sleep(400 * time.Millisecond)
 		openBrowser(fmt.Sprintf("http://localhost:%s", defaultPort))
@@ -115,7 +109,6 @@ func main() {
 	}
 }
 
-// detectLANIPs trả về danh sách IPv4 nội bộ ưu tiên IP thật (bỏ loopback / link-local).
 func detectLANIPs() []string {
 	var preferred []string
 	var others []string
