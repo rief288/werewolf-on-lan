@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Ma Sói LAN</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- MÀN HÌNH VÀO PHÒNG -->
+  <main id="join-screen" class="screen">
+    <div class="join-card">
+      <div class="brand">
+        <div class="brand-icon">🐺</div>
+        <h1>Ma Sói LAN</h1>
+        <p class="subtitle">Chơi nội bộ không cần Internet • Tối ưu cho điện thoại</p>
+      </div>
+
+      <div class="room-pill-row">
+        <span class="pill">Mã phòng: <strong id="join-room-code">----</strong></span>
+        <span id="join-conn-badge" class="pill pill-muted">Đang kết nối...</span>
+      </div>
+
+      <form id="join-form" autocomplete="off">
+        <label class="field-label" for="player-name">Tên hiển thị của bạn</label>
+        <input
+          id="player-name"
+          class="text-input"
+          type="text"
+          maxlength="20"
+          placeholder="Ví dụ: Minh, Linh, Hùng..."
+          required
+        />
+
+        <span class="field-label">Chọn biểu tượng</span>
+        <div id="avatar-picker" class="avatar-grid"></div>
+
+        <button id="join-submit" class="btn btn-primary btn-block" type="submit">
+          Vào sảnh chờ
+        </button>
+      </form>
+
+      <p id="reconnect-note" class="reconnect-note hidden">
+        Phát hiện phiên chơi cũ — đang tự động kết nối lại...
+      </p>
+    </div>
+  </main>
+
+  <!-- MÀN HÌNH SẢNH CHỜ -->
+  <div id="lobby-screen" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-mini">🐺</span>
+        <div>
+          <div class="topbar-title">Ma Sói LAN</div>
+          <div class="topbar-meta">
+            Phòng <strong id="lobby-room-code">----</strong>
+            <span class="dot">•</span>
+            <span id="conn-status" class="conn-ok">● Trực tuyến</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-show-qr" class="btn btn-secondary btn-sm" type="button">QR Code</button>
+        <button id="btn-edit-profile" class="btn btn-ghost btn-sm" type="button">Đổi tên</button>
+      </div>
+    </header>
+
+    <div class="lobby-layout">
+      <!-- CỘT TRÁI: NGƯỜI CHƠI & MÃ QR -->
+      <div class="lobby-col lobby-side">
+        <section class="card">
+          <div class="card-header">
+            <h2>Người chơi (<span id="player-count">0</span>)</h2>
+            <span id="playing-count-badge" class="badge badge-info">0 người nhận vai</span>
+          </div>
+          <ul id="player-list" class="player-list"></ul>
+
+          <div id="player-ready-bar" class="ready-bar">
+            <button id="btn-toggle-ready" class="btn btn-primary btn-block" type="button">
+              Sẵn sàng
+            </button>
+          </div>
+        </section>
+
+        <section id="qr-inline-card" class="card qr-card-desktop">
+          <div class="card-header">
+            <h2>Quét mã vào phòng</h2>
+            <span class="badge">LAN</span>
+          </div>
+          <div class="qr-box">
+            <img id="qr-inline-img" class="qr-img" alt="Mã QR vào phòng Ma Sói LAN" />
+          </div>
+          <div class="lan-url-row">
+            <select id="lan-url-select" class="select-input hidden"></select>
+            <code id="lan-url-text" class="lan-url-text">http://...</code>
+            <button id="btn-copy-url" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          </div>
+          <p class="hint">Điện thoại cần bắt chung mạng Wi-Fi với máy Host.</p>
+        </section>
+      </div>
+
+      <!-- CỘT PHẢI: CẤU HÌNH HOST / XEM LUẬT -->
+      <div class="lobby-col lobby-main">
+        <!-- CHẾ ĐỘ QUẢN TRỊ -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Chế độ Quản trò</h2>
+            <span id="host-only-tag-gm" class="badge badge-muted hidden">Chỉ Host chỉnh</span>
+          </div>
+          <div id="gm-mode-grid" class="gm-grid">
+            <button type="button" class="choice-card" data-gm="auto_gm">
+              <div class="choice-title">🤖 Tự động quản trò (Auto-GM)</div>
+              <div class="choice-desc">Host tham gia chơi bình thường. Server tự gọi vai, đếm ngược và xử lý kết quả đêm.</div>
+            </button>
+            <button type="button" class="choice-card" data-gm="human_gm">
+              <div class="choice-title">🎭 Quản trò người (Human-GM)</div>
+              <div class="choice-desc">Host đứng ngoài không nhận vai, thấy toàn bộ bài và chủ động bấm chuyển từng pha.</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- 5 CHẾ ĐỘ CHƠI -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Chế độ chơi</h2>
+            <span class="badge badge-muted">5 chế độ</span>
+          </div>
+          <div id="game-mode-grid" class="mode-grid"></div>
+        </section>
+
+        <!-- 3 TÙY CHỌN LUẬT NHÓM -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Luật nhóm (Chế độ Cơ bản)</h2>
+            <span class="badge badge-muted">Tùy chỉnh trước ván</span>
+          </div>
+          <div class="rules-list">
+            <label class="rule-row">
+              <div class="rule-info">
+                <div class="rule-title">Phù thủy thấy nạn nhân đã được Bảo vệ</div>
+                <div class="rule-desc" id="rule-desc-witch-seen">Bật: thấy rõ tên người bị Sói cắn kể cả khi đã được Bảo vệ. Tắt: ẩn nếu đã được Bảo vệ.</div>
+              </div>
+              <span class="switch">
+                <input id="rule-witch-protected" type="checkbox" />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="rule-row">
+              <div class="rule-info">
+                <div class="rule-title">Cho phép Phù thủy dùng 2 bình trong 1 đêm</div>
+                <div class="rule-desc" id="rule-desc-witch-two">Tắt: tối đa 1 bình/đêm. Bật: dùng cả Bình Cứu và Bình Độc cùng 1 đêm.</div>
+              </div>
+              <span class="switch">
+                <input id="rule-witch-two" type="checkbox" />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="rule-row">
+              <div class="rule-info">
+                <div class="rule-title">Lật công khai vai trò khi có người chết</div>
+                <div class="rule-desc" id="rule-desc-reveal">Tắt: giữ kín vai trò tới cuối ván. Bật: lật ngay khi chết (đêm hoặc treo cổ).</div>
+              </div>
+              <span class="switch">
+                <input id="rule-reveal-death" type="checkbox" />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- CẤU HÌNH VAI TRÒ -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Bộ vai trò (<span id="role-total">0</span> / <span id="role-needed">0</span>)</h2>
+            <button id="btn-auto-balance" class="btn btn-secondary btn-sm host-only" type="button">
+              Cân bằng tự động
+            </button>
+          </div>
+          <div id="role-list" class="role-grid"></div>
+          <p id="role-warning" class="role-warning hidden"></p>
+        </section>
+
+        <!-- NÚT BẮT ĐẦU (HOST) -->
+        <section id="host-start-bar" class="card start-card host-only">
+          <div class="start-info">
+            <div class="start-title">Sẵn sàng bắt đầu ván đấu?</div>
+            <div id="start-hint" class="start-hint">Milestone 1 đã hoàn thiện sảnh chờ & cấu hình. Vòng lặp Đêm/Ngày sẽ nối ở Milestone 2.</div>
+          </div>
+          <button id="btn-start-game" class="btn btn-primary btn-lg" type="button">
+            Bắt đầu (M2)
+          </button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QR CODE (cho mobile) -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-backdrop" data-close-modal="qr-modal"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h2 id="qr-modal-title">Mã QR vào phòng</h2>
+        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="qr-modal">Đóng</button>
+      </div>
+      <div class="qr-box">
+        <img id="qr-modal-img" class="qr-img" alt="Mã QR vào phòng Ma Sói LAN" />
+      </div>
+      <p class="lan-url-modal"><code id="lan-url-modal-text">http://...</code></p>
+      <button id="btn-copy-url-modal" class="btn btn-primary btn-block" type="button">Copy đường dẫn</button>
+    </div>
+  </div>
+
+  <!-- MODAL ĐỔI TÊN / AVATAR -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-backdrop" data-close-modal="profile-modal"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h2 id="profile-modal-title">Chỉnh sửa hồ sơ</h2>
+        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="profile-modal">Đóng</button>
+      </div>
+      <form id="profile-form" autocomplete="off">
+        <label class="field-label" for="edit-name-input">Tên hiển thị</label>
+        <input id="edit-name-input" class="text-input" type="text" maxlength="20" required />
+        <span class="field-label">Biểu tượng</span>
+        <div id="edit-avatar-picker" class="avatar-grid"></div>
+        <button class="btn btn-primary btn-block" type="submit">Lưu thay đổi</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
